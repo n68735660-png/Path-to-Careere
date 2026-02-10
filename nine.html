@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Path to a Computer Career</title>
+    <!-- 1. โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. โหลด React และ ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- 3. โหลด Babel เพื่อแปลง JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 4. โหลด Firebase (Compat Version) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    </style>
+    <!-- Script ตรวจจับ Error เพื่อไม่ให้ขึ้นหน้าขาวเฉยๆ -->
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            document.body.innerHTML = `
+                <div style="color: #7f1d1d; background-color: #fca5a5; padding: 20px; margin: 20px; border-radius: 8px; font-family: sans-serif;">
+                    <h2 style="margin-top: 0;">⚠️ เกิดข้อผิดพลาด (Error)</h2>
+                    <p><strong>Message:</strong> ${message}</p>
+                    <p><strong>Line:</strong> ${lineno}</p>
+                    <p>กรุณาตรวจสอบการตั้งค่า API Key ในโค้ด</p>
+                </div>
+            `;
+        };
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ============================================================================
+        //  ส่วนตั้งค่า (Configuration) - แก้ไขตรงนี้
+        // ============================================================================
+        const manualFirebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "SENDER_ID",
+            appId: "APP_ID"
+        };
+
+        const MANUAL_GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"; 
+        // ============================================================================
+
+        // เริ่มต้น Firebase
+        let app, auth, db;
+        try {
+            if (manualFirebaseConfig.apiKey !== "YOUR_API_KEY") {
+                app = firebase.initializeApp(manualFirebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+            } else {
+                console.warn("⚠️ กรุณาใส่ค่า Firebase Config เพื่อใช้งานระบบบันทึกข้อมูล");
+            }
+        } catch (error) {
+            console.error("Firebase Error:", error);
+        }
+
+        const appId = 'tech-career-guide-v1';
+
+        // --- Mock Icons Component ---
+        // แก้ไข: ใส่ <>...</> (Fragment) ครอบไอคอนที่มีหลาย Path
+        const Icon = ({ name, className }) => {
+            const icons = {
+                Globe: <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />,
+                Brain: <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />,
+                Layout: <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />,
+                Server: <><rect x="2" y="2" width="20" height="8" rx="2" ry="2" /><rect x="2" y="14" width="20" height="8" rx="2" ry="2" /><line x1="6" y1="6" x2="6.01" y2="6" /><line x1="6" y1="18" x2="6.01" y2="18" /></>,
+                Database: <><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></>,
+                Monitor: <><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></>,
+                Shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+                Cpu: <><rect x="4" y="4" width="16" height="16" rx="2" ry="2" /><rect x="9" y="9" width="6" height="6" /><line x1="9" y1="1" x2="9" y2="4" /><line x1="15" y1="1" x2="15" y2="4" /><line x1="9" y1="20" x2="9" y2="23" /><line x1="15" y1="20" x2="15" y2="23" /><line x1="20" y1="9" x2="23" y2="9" /><line x1="20" y1="14" x2="23" y2="14" /><line x1="1" y1="9" x2="4" y2="9" /><line x1="1" y1="14" x2="4" y2="14" /></>,
+                Smartphone: <><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></>,
+                Briefcase: <><rect x="2" y="7" width="20" height="14" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></>,
+                Gamepad2: <><line x1="6" y1="11" x2="10" y2="11" /><line x1="8" y1="9" x2="8" y2="13" /><line x1="15" y1="12" x2="15.01" y2="12" /><line x1="18" y1="10" x2="18.01" y2="10" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" /></>,
+                ClipboardCheck: <><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1z" /><path d="m9 11 3 3L22 4" /></>,
+                Cloud: <><path d="M17.5 19c0-3.037-2.463-5.5-5.5-5.5S6.5 15.963 6.5 19" /><path d="M19 12c.552 0 1.05.15 1.5.42" /><path d="M15.5 12c0-2.21-1.79-4-4-4s-4 1.79-4 4" /><path d="M11.5 16a6.5 6.5 0 1 0-1.78-4.5" /></>, 
+                Bot: <><rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4" /><line x1="8" y1="16" x2="8" y2="16" /><line x1="16" y1="16" x2="16" y2="16" /></>,
+                LineChart: <><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></>,
+                TrendingUp: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></>,
+                ChevronRight: <polyline points="9 18 15 12 9 6" />,
+                CheckCircle: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>,
+                RefreshCw: <><path d="M23 4v6h-6" /><path d="M1 20v-6h6" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></>,
+                BookOpen: <><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></>,
+                ExternalLink: <><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></>,
+                Sparkles: <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />,
+                Send: <><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></>,
+                Loader2: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
+                Trash2: <><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></>,
+                QrCode: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></>,
+                Link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>,
+                X: <><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>
+            };
+
+            return (
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    width="24" height="24" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    className={className}
+                >
+                    {icons[name] || <circle cx="12" cy="12" r="10" />}
+                </svg>
+            );
+        };
+
+        const TechCareerGuide = () => {
+            const [user, setUser] = useState(null);
+            const [selectedCategory, setSelectedCategory] = useState('All');
+            const [selectedCareer, setSelectedCareer] = useState(null);
+            const [showQuiz, setShowQuiz] = useState(false);
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [scores, setScores] = useState({});
+            const [quizResult, setQuizResult] = useState(null);
+            const [showQRModal, setShowQRModal] = useState(false);
+            const [currentUrl, setCurrentUrl] = useState('');
+            const [isDemoLink, setIsDemoLink] = useState(false);
+            
+            // AI Chat States
+            const [showAIChat, setShowAIChat] = useState(false);
+            const [chatInput, setChatInput] = useState('');
+            const [chatHistory, setChatHistory] = useState([]); 
+            const [allChats, setAllChats] = useState({}); 
+            const [isAILoading, setIsAILoading] = useState(false);
+            const chatEndRef = useRef(null);
+
+            useEffect(() => {
+                const href = window.location.href;
+                setCurrentUrl(href);
+                // Check if running as local file
+                if (href.startsWith('file:') || href.includes('localhost')) {
+                    setIsDemoLink(true);
+                }
+            }, []);
+
+            // --- Authentication ---
+            useEffect(() => {
+                if (!auth) return;
+                const initAuth = async () => {
+                    try {
+                        await auth.signInAnonymously();
+                    } catch (error) {
+                        console.error("Auth Error:", error);
+                    }
+                };
+                initAuth();
+                const unsubscribe = auth.onAuthStateChanged(setUser);
+                return () => unsubscribe();
+            }, []);
+
+            // --- Realtime Data Sync ---
+            useEffect(() => {
+                if (!user || !db) return;
+                const userDocRef = db.collection('artifacts').doc(appId).collection('users').doc(user.uid).collection('userData').doc('profile');
+                
+                const unsubscribe = userDocRef.onSnapshot((docSnap) => {
+                    if (docSnap.exists) {
+                        const data = docSnap.data();
+                        if (data.quizResult) setQuizResult(data.quizResult);
+                        else setQuizResult(null);
+                        if (data.chats) setAllChats(data.chats);
+                        else setAllChats({});
+                    }
+                }, (error) => console.error("Data Sync Error:", error));
+                return () => unsubscribe();
+            }, [user]);
+
+            useEffect(() => {
+                if (selectedCareer && allChats[selectedCareer.id]) {
+                    setChatHistory(allChats[selectedCareer.id]);
+                } else {
+                    setChatHistory([]);
+                }
+            }, [selectedCareer, allChats]);
+
+            useEffect(() => {
+                chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [chatHistory, showAIChat]);
+
+            // --- Data Saving ---
+            const saveQuizResultToCloud = async (result) => {
+                if (!user || !db) return;
+                try {
+                    const userDocRef = db.collection('artifacts').doc(appId).collection('users').doc(user.uid).collection('userData').doc('profile');
+                    await userDocRef.set({ quizResult: result }, { merge: true });
+                } catch (e) { console.error("Error saving quiz:", e); }
+            };
+
+            const saveChatToCloud = async (careerId, newHistory) => {
+                if (!user || !db) return;
+                try {
+                    const userDocRef = db.collection('artifacts').doc(appId).collection('users').doc(user.uid).collection('userData').doc('profile');
+                    const updatedChats = { ...allChats, [careerId]: newHistory };
+                    await userDocRef.set({ chats: updatedChats }, { merge: true });
+                } catch (e) { console.error("Error saving chat:", e); }
+            };
+
+            const clearDataFromCloud = async () => {
+                if (!db) {
+                    setQuizResult(null); setSelectedCategory('All'); setShowQuiz(false);
+                    return;
+                }
+                if (!user) return;
+                if (!confirm('คุณต้องการลบข้อมูลทั้งหมดจริงหรือไม่?')) return;
+                try {
+                    const userDocRef = db.collection('artifacts').doc(appId).collection('users').doc(user.uid).collection('userData').doc('profile');
+                    await userDocRef.set({ quizResult: null }); 
+                    setQuizResult(null);
+                    setSelectedCategory('All');
+                    setShowQuiz(false);
+                } catch (e) { console.error("Error clearing data:", e); }
+            };
+
+            const careers = [
+                { id: 1, title: 'Frontend Developer', thaiTitle: 'นักพัฒนาหน้าบ้าน', category: 'Development', icon: 'Layout', salary: '25k - 80k+', description: 'สร้างสรรค์หน้าตาของเว็บไซต์และการใช้งานส่วนที่ผู้ใช้มองเห็น (UI/UX) ให้สวยงามและใช้งานง่าย', skills: ['HTML/CSS', 'JS/TS', 'React', 'Tailwind'], roadmap: 'พื้นฐานเว็บ -> JS Framework -> State Mgmt -> API', recommendedCourses: [{ name: 'Meta Front-End Cert', platform: 'Coursera' }, { name: 'Web Dev Bootcamp', platform: 'Udemy' }] },
+                { id: 2, title: 'Backend Developer', thaiTitle: 'นักพัฒนาหลังบ้าน', category: 'Development', icon: 'Server', salary: '30k - 100k+', description: 'ดูแลระบบเซิร์ฟเวอร์ ฐานข้อมูล และตรรกะการทำงานเบื้องหลัง ให้ระบบทำงานได้อย่างราบรื่นและปลอดภัย', skills: ['Node/Go', 'SQL/NoSQL', 'API', 'Docker'], roadmap: 'ภาษาหลัก -> Database -> API -> Scalability', recommendedCourses: [{ name: 'Meta Back-End Cert', platform: 'Coursera' }, { name: 'NodeJS Guide', platform: 'Udemy' }] },
+                { id: 3, title: 'Data Scientist', thaiTitle: 'นักวิทยาศาสตร์ข้อมูล', category: 'Data', icon: 'Database', salary: '40k - 120k+', description: 'นำข้อมูลมหาศาลมาวิเคราะห์ สร้างโมเดลเพื่อพยากรณ์แนวโน้ม และหา Insight เพื่อช่วยธุรกิจตัดสินใจ', skills: ['Python/R', 'ML', 'SQL', 'Stats'], roadmap: 'สถิติ -> Python -> Pandas -> ML Model', recommendedCourses: [{ name: 'IBM Data Science', platform: 'Coursera' }, { name: 'ML A-Z', platform: 'Udemy' }] },
+                { id: 4, title: 'UX/UI Designer', thaiTitle: 'นักออกแบบ UI/UX', category: 'Design', icon: 'Monitor', salary: '25k - 75k+', description: 'ออกแบบหน้าจอแอปพลิเคชันหรือเว็บไซต์ โดยคำนึงถึงความสวยงาม (UI) และความง่ายในการใช้งาน (UX)', skills: ['Figma', 'Research', 'Wireframe', 'Prototyping'], roadmap: 'Design Thinking -> Figma -> Layout -> Case Study', recommendedCourses: [{ name: 'Google UX Design', platform: 'Coursera' }, { name: 'Figma Essentials', platform: 'Udemy' }] },
+                { id: 5, title: 'Cybersecurity', thaiTitle: 'ความปลอดภัยไซเบอร์', category: 'Security', icon: 'Shield', salary: '35k - 100k+', description: 'ปกป้องระบบคอมพิวเตอร์และเครือข่ายจากการโจมตี ตรวจสอบช่องโหว่ และวางมาตรการป้องกัน', skills: ['Network', 'Hacking', 'Linux', 'Risk'], roadmap: 'Network -> Linux -> OWASP -> CompTIA Security+', recommendedCourses: [{ name: 'Google Cybersecurity', platform: 'Coursera' }, { name: 'CompTIA Security+', platform: 'Udemy' }] },
+                { id: 6, title: 'DevOps Engineer', thaiTitle: 'วิศวกรเดฟออปส์', category: 'Infrastructure', icon: 'Cpu', salary: '45k - 150k+', description: 'เชื่อมประสานระหว่างทีม Dev และ Ops ปรับปรุงกระบวนการพัฒนาและ Deploy ซอฟต์แวร์ให้เป็นอัตโนมัติ', skills: ['CI/CD', 'Cloud', 'Docker/K8s', 'Scripting'], roadmap: 'SDLC -> Linux/Cloud -> CI/CD -> K8s', recommendedCourses: [{ name: 'DevOps & Docker', platform: 'Udemy' }, { name: 'AWS Solutions Arch', platform: 'A Cloud Guru' }] },
+                { id: 7, title: 'Mobile Developer', thaiTitle: 'นักพัฒนาแอปมือถือ', category: 'Development', icon: 'Smartphone', salary: '30k - 90k+', description: 'พัฒนาแอปพลิเคชันบนสมาร์ทโฟน ทั้งระบบ iOS และ Android เพื่อตอบโจทย์ผู้ใช้งานมือถือ', skills: ['Swift/Kotlin', 'Flutter', 'UI', 'App Store'], roadmap: 'Platform -> Lifecycle -> State -> Publish', recommendedCourses: [{ name: 'Meta React Native', platform: 'Coursera' }, { name: 'Flutter Guide', platform: 'Udemy' }] },
+                { id: 8, title: 'Project Manager', thaiTitle: 'ผู้บริหารโครงการ', category: 'Management', icon: 'Briefcase', salary: '50k - 150k+', description: 'บริหารจัดการโปรเจกต์ซอฟต์แวร์ ดูแลทีม ควบคุมเวลาและงบประมาณ ให้งานสำเร็จตามเป้าหมาย', skills: ['Agile/Scrum', 'Comm.', 'Risk Mgmt', 'Jira'], roadmap: 'Process -> Comm. -> Agile -> Management', recommendedCourses: [{ name: 'Google PM Cert', platform: 'Coursera' }, { name: 'PMP Prep', platform: 'Udemy' }] },
+                { id: 9, title: 'Game Developer', thaiTitle: 'นักพัฒนาเกม', category: 'Development', icon: 'Gamepad2', salary: '30k - 100k+', description: 'สร้างสรรค์วิดีโอเกม ตั้งแต่ระบบการเล่น (Gameplay) กราฟิก ไปจนถึงเนื้อเรื่อง เพื่อสร้างความสนุกให้ผู้เล่น', skills: ['Unity/Unreal', 'C#/C++', 'Math', 'Physics'], roadmap: 'Play/Analyze -> C#/C++ -> Engine -> Prototype', recommendedCourses: [{ name: 'Unity Developer', platform: 'Udemy' }, { name: 'Unreal Engine 5', platform: 'Udemy' }] },
+                { id: 10, title: 'QA Engineer', thaiTitle: 'ตรวจสอบคุณภาพ', category: 'Development', icon: 'ClipboardCheck', salary: '25k - 80k+', description: 'ตรวจสอบและทดสอบระบบเพื่อหาบั๊ก (Bug) ก่อนปล่อยสู่ผู้ใช้จริง เขียน Automated Test เพื่อความรวดเร็ว', skills: ['Manual', 'Selenium', 'Test Case', 'Jira'], roadmap: 'Software Lifecycle -> Test Case -> Automation -> CI/CD', recommendedCourses: [{ name: 'Software Testing', platform: 'Udemy' }, { name: 'Cypress Automation', platform: 'Udemy' }] },
+                { id: 11, title: 'Cloud Architect', thaiTitle: 'สถาปนิกระบบคลาวด์', category: 'Infrastructure', icon: 'Cloud', salary: '60k - 180k+', description: 'ออกแบบและวางแผนโครงสร้างระบบบน Cloud ให้รองรับการใช้งานจำนวนมาก มีความปลอดภัย และคุ้มค่าที่สุด', skills: ['AWS/Azure', 'Design', 'Network', 'Cost'], roadmap: 'SysAdmin -> Cloud Cert -> Design -> Hybrid', recommendedCourses: [{ name: 'AWS Solutions Arch', platform: 'Udemy' }, { name: 'Google Cloud Leader', platform: 'Google' }] },
+                { id: 12, title: 'AI Engineer', thaiTitle: 'วิศวกร AI', category: 'Data', icon: 'Bot', salary: '50k - 150k+', description: 'พัฒนาและประยุกต์ใช้โมเดล AI/Deep Learning เพื่อแก้ปัญหาซับซ้อน เช่น การจดจำภาพ เสียง หรือภาษาธรรมชาติ', skills: ['Deep Learning', 'NLP', 'Python', 'Math'], roadmap: 'Data Science -> Neural Net -> Training -> LLMs', recommendedCourses: [{ name: 'Deep Learning', platform: 'Coursera' }, { name: 'Hugging Face', platform: 'Hugging Face' }] },
+                { id: 13, title: 'Business Analyst', thaiTitle: 'นักวิเคราะห์ธุรกิจ', category: 'Management', icon: 'LineChart', salary: '35k - 100k+', description: 'เป็นตัวกลางระหว่างลูกค้าและทีม Dev วิเคราะห์ความต้องการทางธุรกิจแล้วแปลงเป็น Requirement ทางเทคนิค', skills: ['Requirement', 'BPMN', 'SQL', 'Comm.'], roadmap: 'Business -> User Talk -> Requirement -> Tech Basic', recommendedCourses: [{ name: 'BA Fundamentals', platform: 'Udemy' }, { name: 'Excel for BA', platform: 'Coursera' }] }
+            ];
+
+            const categories = ['All', 'Development', 'Data', 'Design', 'Security', 'Infrastructure', 'Management'];
+
+            const quizQuestions = [
+                { question: "เวลาว่างชอบทำอะไร?", options: [{ text: "แก้ปริศนา / เกมวางแผน", category: "Development" }, { text: "วาดรูป / ออกแบบ", category: "Design" }, { text: "วิเคราะห์กราฟ / สถิติ", category: "Data" }, { text: "วางแผนทริป / คุมงบ", category: "Management" }] },
+                { question: "งานกลุ่มรับหน้าที่อะไร?", options: [{ text: "คนลงมือทำ", category: "Development" }, { text: "ทำสไลด์สวยๆ", category: "Design" }, { text: "หาข้อมูล/ตัวเลข", category: "Data" }, { text: "แบ่งงาน/ตามงาน", category: "Management" }] },
+                { question: "สำคัญที่สุดในแอป?", options: [{ text: "เร็ว ไม่พัง", category: "Infrastructure" }, { text: "สวย ใช้ง่าย", category: "Design" }, { text: "ข้อมูลแม่น", category: "Data" }, { text: "ข้อมูลปลอดภัย", category: "Security" }] },
+                { question: "วิชาที่สนใจ?", options: [{ text: "เขียนโค้ด", category: "Development" }, { text: "ศิลปะ", category: "Design" }, { text: "คณิต/สถิติ", category: "Data" }, { text: "บริหาร", category: "Management" }] },
+                { question: "คอมมีปัญหาทำไง?", options: [{ text: "หาวิธีแก้เอง", category: "Development" }, { text: "หงุดหงิดที่ใช้ยาก", category: "Design" }, { text: "หาสาเหตุ", category: "Data" }, { text: "เช็คไวรัส", category: "Security" }] },
+                { question: "สร้างบ้าน อยากคุมส่วนไหน?", options: [{ text: "โครงสร้าง/ระบบไฟ", category: "Infrastructure" }, { text: "ตกแต่งภายใน", category: "Design" }, { text: "รั้ว/กันขโมย", category: "Security" }, { text: "ผู้รับเหมา/คุมงาน", category: "Management" }] },
+                { question: "สนุกที่สุดเมื่อ...", options: [{ text: "แก้โจทย์ยากๆได้", category: "Development" }, { text: "เจอ Pattern ข้อมูล", category: "Data" }, { text: "คนชมว่าสวย", category: "Design" }, { text: "งานเสร็จตามเป้า", category: "Management" }] },
+                { question: "หัวข้อข่าวที่คลิก?", options: [{ text: "เทคนิคเขียนโค้ด", category: "Development" }, { text: "ภัยไซเบอร์", category: "Security" }, { text: "เทรนด์ดีไซน์", category: "Design" }, { text: "วิเคราะห์ตลาด", category: "Data" }] }
+            ];
+
+            const handleStartQuiz = () => { setShowQuiz(true); setCurrentQuestion(0); setScores({}); setQuizResult(null); };
+            const handleAnswer = (category) => {
+                const newScores = { ...scores, [category]: (scores[category] || 0) + 1 };
+                setScores(newScores);
+                if (currentQuestion < quizQuestions.length - 1) { setCurrentQuestion(currentQuestion + 1); } 
+                else { calculateResult(newScores); }
+            };
+            const calculateResult = (finalScores) => {
+                let maxScore = 0; let bestCategory = 'Development';
+                Object.entries(finalScores).forEach(([cat, score]) => { if (score > maxScore) { maxScore = score; bestCategory = cat; } });
+                setQuizResult(bestCategory); saveQuizResultToCloud(bestCategory);
+            };
+            const resetQuiz = () => { setShowQuiz(false); setSelectedCategory(quizResult || 'All'); setQuizResult(null); setTimeout(() => { document.getElementById('explore')?.scrollIntoView({ behavior: 'smooth' }); }, 100); };
+            const handleSendMessage = async () => {
+                if (!chatInput.trim()) return;
+                if (!MANUAL_GEMINI_API_KEY || MANUAL_GEMINI_API_KEY === "YOUR_GEMINI_API_KEY") { alert("กรุณาใส่ GEMINI_API_KEY"); return; }
+                const userMessage = chatInput; setChatInput('');
+                const newHistory = [...chatHistory, { role: 'user', text: userMessage }];
+                setChatHistory(newHistory);
+                if (selectedCareer) saveChatToCloud(selectedCareer.id, newHistory);
+                setIsAILoading(true);
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${MANUAL_GEMINI_API_KEY}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: `Role: Tech Career Counselor. Context: "${selectedCareer.title}". Desc: ${selectedCareer.description}, Salary: ${selectedCareer.salary}. Question: "${userMessage}". Answer in Thai, concise.` }] }] })
+                    });
+                    const data = await response.json();
+                    const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "Error";
+                    const historyWithAI = [...newHistory, { role: 'ai', text: aiResponse }];
+                    setChatHistory(historyWithAI);
+                    if (selectedCareer) saveChatToCloud(selectedCareer.id, historyWithAI);
+                } catch (error) { setChatHistory([...newHistory, { role: 'ai', text: "Connection Error" }]); } 
+                finally { setIsAILoading(false); }
+            };
+            const handleOpenCareerModal = (career) => { setSelectedCareer(career); setShowAIChat(false); };
+            const filteredCareers = selectedCategory === 'All' ? careers : careers.filter(career => career.category === selectedCategory);
+
+            return (
+                <div className="min-h-screen bg-slate-50 font-sans text-slate-800 text-sm">
+                    <nav className="bg-white shadow-sm sticky top-0 z-10">
+                        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between h-14 items-center">
+                                <div className="flex items-center space-x-2 cursor-pointer" onClick={() => {setShowQuiz(false); setSelectedCategory('All');}}>
+                                    <Icon name="Globe" className="h-6 w-6 text-indigo-600" />
+                                    <span className="text-lg font-bold text-slate-900 tracking-tight">Path to <span className="text-indigo-600">Career</span></span>
+                                </div>
+                                <div className="hidden md:flex space-x-6 items-center">
+                                    <button onClick={() => {setShowQuiz(false); setSelectedCategory('All');}} className="text-slate-600 hover:text-indigo-600 transition">หน้าแรก</button>
+                                    <a href="#explore" onClick={() => {setShowQuiz(false); setSelectedCategory('All');}} className="text-slate-600 hover:text-indigo-600 transition">สำรวจ</a>
+                                    <button onClick={() => setShowQRModal(true)} className="p-1.5 text-slate-500 hover:text-indigo-600 transition rounded-full hover:bg-slate-100"><Icon name="QrCode" className="w-5 h-5" /></button>
+                                    {quizResult && <button onClick={clearDataFromCloud} className="text-red-500 hover:text-red-700 transition"><Icon name="Trash2" className="w-4 h-4" /></button>}
+                                </div>
+                                <button onClick={handleStartQuiz} className="bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 transition shadow-sm flex items-center gap-2 text-xs font-medium"><Icon name="Brain" className="w-4 h-4" /> {quizResult ? 'เริ่มใหม่' : 'ทดสอบ'}</button>
+                            </div>
+                        </div>
+                    </nav>
+
+                    {showQuiz ? (
+                        <div className="min-h-[70vh] flex items-center justify-center p-4 bg-slate-50">
+                            <div className="bg-white rounded-2xl shadow-lg w-full max-w-lg overflow-hidden relative">
+                                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                                {!quizResult ? (
+                                    <div className="p-6 md:p-8">
+                                        <div className="flex justify-between items-center mb-6">
+                                            <span className="text-indigo-600 font-bold tracking-widest text-[10px] uppercase">ข้อ {currentQuestion + 1} / {quizQuestions.length}</span>
+                                            <div className="flex gap-1">{quizQuestions.map((_, idx) => <div key={idx} className={`h-1 w-4 rounded-full ${idx <= currentQuestion ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>)}</div>
+                                        </div>
+                                        <h2 className="text-xl font-bold text-slate-900 mb-6 leading-relaxed">{quizQuestions[currentQuestion].question}</h2>
+                                        <div className="space-y-3">
+                                            {quizQuestions[currentQuestion].options.map((option, index) => (
+                                                <button key={index} onClick={() => handleAnswer(option.category)} className="w-full text-left p-3 rounded-lg border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all duration-200 flex items-center group">
+                                                    <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mr-3 group-hover:bg-indigo-500 group-hover:text-white transition-colors text-xs">{String.fromCharCode(65 + index)}</div>
+                                                    <span className="text-slate-700 group-hover:text-indigo-900 font-medium">{option.text}</span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="p-8 text-center animate-fadeIn">
+                                        <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4"><Icon name="CheckCircle" className="w-8 h-8" /></div>
+                                        <h2 className="text-2xl font-bold text-slate-900 mb-1">ผลลัพธ์ของคุณ</h2>
+                                        <h3 className="text-xl font-bold text-indigo-600 mb-4">สายงาน {quizResult}</h3>
+                                        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                            <button onClick={resetQuiz} className="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-indigo-700 transition shadow-sm flex items-center justify-center gap-2">ดูอาชีพแนะนำ <Icon name="ChevronRight" className="w-4 h-4" /></button>
+                                            <button onClick={handleStartQuiz} className="bg-white text-slate-600 border border-slate-200 px-6 py-2 rounded-lg font-bold hover:bg-slate-50 transition flex items-center justify-center gap-2"><Icon name="RefreshCw" className="w-4 h-4" /> ทำอีกครั้ง</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="bg-gradient-to-r from-slate-900 to-indigo-900 text-white py-12 px-4">
+                                <div className="max-w-3xl mx-auto text-center">
+                                    <h1 className="text-2xl md:text-4xl font-extrabold mb-3 leading-tight">ค้นหาอาชีพ <span className="text-indigo-300">Technology</span></h1>
+                                    <p className="text-base text-slate-300 mb-6 max-w-lg mx-auto">ไม่ว่าคุณจะชอบโค้ด ดีไซน์ หรือข้อมูล สายงานเทคฯ มีที่ว่างสำหรับคุณ</p>
+                                    <div className="flex flex-col sm:flex-row justify-center gap-3">
+                                        <a href="#explore" onClick={() => {setShowQuiz(false); setSelectedCategory('All');}} className="bg-white text-indigo-900 px-6 py-2 rounded-full font-bold hover:bg-indigo-50 transition shadow-md flex items-center justify-center text-sm">สำรวจอาชีพ <Icon name="ChevronRight" className="ml-1 w-4 h-4" /></a>
+                                        <button onClick={handleStartQuiz} className="bg-indigo-600/50 backdrop-blur-sm border border-indigo-400 text-white px-6 py-2 rounded-full font-bold hover:bg-indigo-600 transition shadow-md flex items-center justify-center text-sm"><Icon name="Brain" className="mr-2 w-4 h-4" /> {quizResult ? 'เริ่มใหม่' : 'ทำแบบทดสอบ'}</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="explore" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                                <div className="mb-8">
+                                    <h2 className="text-2xl font-bold text-center mb-6 text-slate-900">สายงานที่น่าสนใจ</h2>
+                                    {quizResult && <div className="text-center mb-6 animate-fadeIn"><span className="inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-xs font-medium border border-green-200"><Icon name="CheckCircle" className="w-3 h-3 mr-1.5" /> แนะนำ: {quizResult}</span></div>}
+                                    <div className="flex flex-wrap justify-center gap-2">{categories.map((cat) => <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all transform hover:scale-105 ${selectedCategory === cat ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-200' : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-600'}`}>{cat === 'All' ? 'ทั้งหมด' : cat}</button>)}</div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {filteredCareers.map((career) => (
+                                        <div key={career.id} onClick={() => handleOpenCareerModal(career)} className="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer border border-slate-100 group overflow-hidden">
+                                            <div className="p-5">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <div className="p-2 bg-slate-50 rounded-lg group-hover:bg-indigo-50 transition-colors"><Icon name={career.icon} className="w-6 h-6 text-indigo-600" /></div>
+                                                    <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full border border-slate-200">{career.category}</span>
+                                                </div>
+                                                <h3 className="text-lg font-bold text-slate-900 mb-0.5 group-hover:text-indigo-600 transition-colors">{career.title}</h3>
+                                                <p className="text-xs text-slate-500 mb-3">{career.thaiTitle}</p>
+                                                <div className="flex items-center text-xs font-medium text-slate-500"><Icon name="TrendingUp" className="w-3.5 h-3.5 mr-1.5 text-green-500" /> {career.salary}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    {showQRModal && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowQRModal(false)}>
+                            <div className="bg-white rounded-xl p-6 max-w-xs w-full text-center shadow-2xl relative" onClick={e => e.stopPropagation()}>
+                                <button onClick={() => setShowQRModal(false)} className="absolute top-3 right-3 p-1.5 hover:bg-slate-100 rounded-full transition"><Icon name="X" className="w-5 h-5 text-slate-400" /></button>
+                                <h3 className="text-lg font-bold text-slate-900 mb-1">QR Code</h3>
+                                <div className="bg-white p-3 rounded-lg border border-slate-100 inline-block mb-3 shadow-inner"><img src={`https://quickchart.io/qr?text=${encodeURIComponent(currentUrl)}&size=150`} alt="QR" className="w-36 h-36" /></div>
+                                <div className="relative"><input type="text" value={currentUrl} readOnly className="w-full text-[10px] text-slate-500 border border-slate-200 rounded-md py-1.5 pl-7 pr-2 focus:outline-none focus:border-indigo-500" /><Icon name="Link" className="w-3 h-3 text-slate-400 absolute left-2 top-2" /></div>
+                            </div>
+                        </div>
+                    )}
+
+                    {selectedCareer && !showQuiz && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <div className="bg-white rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl animate-fadeIn relative overflow-hidden">
+                                <div className="bg-white border-b border-slate-100 px-5 py-3 flex justify-between items-center z-10 shrink-0">
+                                    <div className="flex items-center gap-3"><div className="p-1.5 bg-indigo-50 rounded-lg"><Icon name={selectedCareer.icon} className="w-6 h-6 text-indigo-600" /></div><div><h3 className="text-lg font-bold text-slate-900">{selectedCareer.title}</h3><p className="text-xs text-slate-500">{selectedCareer.thaiTitle}</p></div></div>
+                                    <button onClick={() => setSelectedCareer(null)} className="p-1.5 hover:bg-slate-100 rounded-full transition"><Icon name="X" className="w-5 h-5 text-slate-400" /></button>
+                                </div>
+                                <div className="flex border-b border-slate-200 bg-slate-50 shrink-0">
+                                    <button onClick={() => setShowAIChat(false)} className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${!showAIChat ? 'text-indigo-600 border-b-2 border-indigo-600 bg-white' : 'text-slate-500 hover:text-slate-700'}`}>รายละเอียด</button>
+                                    <button onClick={() => setShowAIChat(true)} className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors flex items-center justify-center gap-1.5 ${showAIChat ? 'text-indigo-600 border-b-2 border-indigo-600 bg-white' : 'text-slate-500 hover:text-slate-700'}`}><Icon name="Sparkles" className="w-3.5 h-3.5" /> ถาม AI</button>
+                                </div>
+                                <div className="flex-1 overflow-y-auto bg-white">
+                                    {!showAIChat ? (
+                                        <div className="p-5 space-y-5 text-sm">
+                                            <div className="bg-slate-50 p-3 rounded-lg"><h4 className="font-semibold text-slate-900 mb-1 text-xs">ลักษณะงาน</h4><p className="text-slate-600 leading-relaxed text-xs">{selectedCareer.description}</p></div>
+                                            <div><h4 className="font-semibold text-slate-900 mb-2 flex items-center text-xs"><Icon name="TrendingUp" className="w-4 h-4 text-green-500 mr-2" /> เงินเดือน</h4><p className="text-xs text-slate-500 font-mono">{selectedCareer.salary}</p></div>
+                                            <div><h4 className="font-semibold text-slate-900 mb-2 flex items-center text-xs"><Icon name="Code" className="w-4 h-4 text-indigo-500 mr-2" /> Tech Stack</h4><div className="flex flex-wrap gap-1.5">{selectedCareer.skills.map((skill, index) => <span key={index} className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] rounded border border-indigo-100 font-medium">{skill}</span>)}</div></div>
+                                            {selectedCareer.recommendedCourses && <div><h4 className="font-semibold text-slate-900 mb-2 flex items-center text-xs"><Icon name="BookOpen" className="w-4 h-4 text-sky-500 mr-2" /> คอร์สแนะนำ</h4><div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{selectedCareer.recommendedCourses.map((course, index) => <a key={index} href={`https://www.google.com/search?q=${encodeURIComponent(course.name + ' course')}`} target="_blank" rel="noopener noreferrer" className="border border-slate-200 rounded-lg p-2 hover:border-sky-400 hover:shadow-sm transition-all group cursor-pointer bg-white block text-left"><div className="flex justify-between items-start"><div><p className="text-xs font-semibold text-slate-800 group-hover:text-sky-600 transition-colors line-clamp-1">{course.name}</p><span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0 rounded mt-1 inline-block">{course.platform}</span></div><Icon name="ExternalLink" className="w-3 h-3 text-slate-300 group-hover:text-sky-500 transition-colors flex-shrink-0 ml-1" /></div></a>)}</div></div>}
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col h-full bg-slate-50">
+                                            <div className="flex-1 p-4 space-y-3 overflow-y-auto">
+                                                {chatHistory.length === 0 && <div className="text-center py-8 px-4"><div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm border border-slate-100"><Icon name="Bot" className="w-6 h-6 text-indigo-500" /></div><p className="text-xs text-slate-500 mb-4">ลองถามเกี่ยวกับ {selectedCareer.title}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => setChatInput("เครียดไหม?")} className="text-[10px] bg-white border border-indigo-200 text-indigo-700 px-2 py-1 rounded-full hover:bg-indigo-50">"เครียดไหม?"</button></div></div>}
+                                                {chatHistory.map((msg, idx) => <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${msg.role === 'user' ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-white border border-slate-200 text-slate-700 rounded-bl-none shadow-sm'}`}>{msg.role === 'ai' && <div className="flex items-center gap-1 mb-0.5 text-[10px] font-bold text-indigo-600"><Icon name="Sparkles" className="w-2.5 h-2.5" /> AI</div>}<p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p></div></div>)}
+                                                {isAILoading && <div className="flex justify-start"><div className="bg-white border border-slate-200 rounded-xl rounded-bl-none px-3 py-2 shadow-sm flex items-center gap-2"><Icon name="Loader2" className="w-3 h-3 text-indigo-600 animate-spin" /><span className="text-[10px] text-slate-500">กำลังคิด...</span></div></div>}
+                                                <div ref={chatEndRef}></div>
+                                            </div>
+                                            <div className="p-3 bg-white border-t border-slate-200"><div className="flex gap-2"><input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()} placeholder="พิมพ์คำถาม..." className="flex-1 border border-slate-300 rounded-full px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" /><button onClick={handleSendMessage} disabled={isAILoading || !chatInput.trim()} className="bg-indigo-600 text-white p-1.5 rounded-full hover:bg-indigo-700 disabled:opacity-50 transition"><Icon name="Send" className="w-4 h-4" /></button></div></div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    
+                    <footer className="bg-slate-900 text-slate-400 py-8 mt-8 text-xs"><div className="max-w-5xl mx-auto px-4 text-center"><div className="flex justify-center items-center gap-2 mb-2"><Icon name="Globe" className="w-4 h-4 text-indigo-500" /><span className="text-white font-bold">Path to Career</span></div><div className="border-t border-slate-800 pt-4 text-[10px]">&copy; 2024 Path to a Computer Career.</div></div></footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<TechCareerGuide />);
+    </script>
+</body>
+</html>
